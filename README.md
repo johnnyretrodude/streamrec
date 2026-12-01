@@ -25,8 +25,6 @@ Open a new PowerShell window afterward so Windows refreshes your PATH, and verif
 ffmpeg -version
 
 3. Clone or Download This Repository
-git clone https://github.com/YOUR_USERNAME/YOUR_REPO_NAME.git
-cd YOUR_REPO_NAME
 
 4. Create a Virtual Environment (venv) and Install yt-dlp
 If PowerShell blocks local scripts on a fresh Windows installation, allow local scripts for your user account first:
