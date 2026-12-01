@@ -13,35 +13,45 @@ Prerequisites & Installation (Windows 11)
 
 1. Install Python 3
 Download and install Python 3 from https://www.python.org/downloads/ or via winget:
+
 winget install Python.Python.3.12
 
 Important: If using the graphical installer, make sure to check "Add python.exe to PATH".
 
 2. Install FFmpeg
 Install FFmpeg using Windows Package Manager (winget):
+
 winget install Gyan.FFmpeg
 
 Open a new PowerShell window afterward so Windows refreshes your PATH, and verify the installation:
+
 ffmpeg -version
 
 3. Clone or Download This Repository
 
 4. Create a Virtual Environment (venv) and Install yt-dlp
 If PowerShell blocks local scripts on a fresh Windows installation, allow local scripts for your user account first:
+
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 
 Create and activate the virtual environment, then install yt-dlp:
+
 python -m venv venv
+
 .\venv\Scripts\Activate.ps1
+
 python -m pip install --upgrade pip
+
 pip install yt-dlp
 
 Usage
 
 1. Make sure your virtual environment is activated:
+
 .\venv\Scripts\Activate.ps1
 
 2. Run the script:
+
 python streamrec-win.py
 
 3. Paste the URL of the webpage containing the stream (or a YouTube video URL) and press Enter.
@@ -54,7 +64,9 @@ C:\Users\<YourUsername>\Videos\Recordings
 Troubleshooting
 
 - yt-dlp fails on YouTube or a streaming site: Sites frequently update their players. Update yt-dlp inside your venv:
+
 pip install -U yt-dlp
 
 - Leftover .temp_* files locked by Windows: If a background ffmpeg.exe process keeps a temporary .ts file locked after an interrupted recording, release it with:
+
 taskkill /F /IM ffmpeg.exe
