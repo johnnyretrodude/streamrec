@@ -1,4 +1,43 @@
 #!/usr/bin/env python3
+"""
+===============================================================================
+OPPSATTSGUIDE FOR FERSK / RIBBA WINDOWS 11-INSTALLASJON
+===============================================================================
+Dette skriptet bruker kun standard Python-biblioteker, men krever at
+Python, yt-dlp og ffmpeg er installert på maskinen:
+
+1. Installer Python (hvis ikke allerede inne):
+   - Åpne cmd eller PowerShell og kjør:
+       winget install Python.Python.3.13
+     (eller last ned installasjonsprogrammet fra python.org og huk av for
+      "Add python.exe to PATH").
+   - Lukk og åpne terminalen på nytt, og sjekk med:
+       python --version
+
+2. Installer yt-dlp:
+   - Anbefalt via pip (kan også gjøres inne i et eget venv):
+       pip install -U yt-dlp
+   - Alternativt via winget:
+       winget install yt-dlp.yt-dlp
+   - Sjekk med:
+       yt-dlp --version
+
+3. Installer FFmpeg (kreves for sammenslåing / remuxing til .mp4):
+   - Via winget:
+       winget install Gyan.FFmpeg
+   - Alternativt: last ned release-zip fra gyan.dev/ffmpeg/builds/, pakk ut
+     og legg ffmpeg.exe i samme mappe som dette skriptet eller i PATH.
+   - Lukk og åpne terminalen på nytt, og sjekk med:
+       ffmpeg -version
+
+4. Kjør skriptet:
+   - Åpne cmd i mappen der skriptet ligger og kjør:
+       python eng-streamrec-win.py
+   - Ferdige opptak lagres automatisk i:
+       %USERPROFILE%\\Videos\\Recordings
+===============================================================================
+"""
+
 import os
 import sys
 import time
@@ -8,8 +47,88 @@ import signal
 import threading
 import subprocess
 from urllib.parse import urlparse
+from urllib.request import urlopen, Request
+from urllib.error import URLError
 
 IDLE_TIMEOUT_SECONDS = 60
+
+
+def parse_version_tuple(ver_str):
+    parts = []
+    for chunk in (ver_str or "").strip().split("."):
+        digits = "".join(ch for ch in chunk if ch.isdigit())
+        if digits:
+            parts.append(int(digits))
+        else:
+            break
+    return tuple(parts)
+
+
+def get_installed_yt_dlp_version(yt_dlp_cmd):
+    try:
+        res = subprocess.run(
+            [*yt_dlp_cmd, "--version"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            return res.stdout.strip().splitlines()[-1].strip()
+    except Exception:
+        pass
+    return None
+
+
+def get_latest_pypi_yt_dlp_version():
+    req = Request(
+        "https://pypi.org/pypi/yt-dlp/json",
+        headers={"User-Agent": "eng-streamrec-win/1.0"},
+    )
+    try:
+        with urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            return (data.get("info") or {}).get("version")
+    except (URLError, TimeoutError, json.JSONDecodeError, OSError):
+        return None
+
+
+def prompt_and_update_yt_dlp(yt_dlp_cmd):
+    current_ver = get_installed_yt_dlp_version(yt_dlp_cmd)
+    if not current_ver:
+        return
+
+    latest_ver = get_latest_pypi_yt_dlp_version()
+    if not latest_ver:
+        return
+
+    if parse_version_tuple(latest_ver) <= parse_version_tuple(current_ver):
+        return
+
+    print(f"\nNy yt-dlp tilgjengelig: {latest_ver} (du har {current_ver}).")
+    ans = input("Vil du oppdatere yt-dlp nå? [j/N]: ").strip().lower()
+    if ans not in ("j", "ja", "y", "yes"):
+        return
+
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    venv_python = os.path.join(script_dir, "venv", "Scripts", "python.exe")
+
+    if yt_dlp_cmd[:2] == [sys.executable, "-m"]:
+        pip_cmd = [sys.executable, "-m", "pip", "install", "-U", "yt-dlp"]
+    elif os.path.isfile(venv_python):
+        pip_cmd = [venv_python, "-m", "pip", "install", "-U", "yt-dlp"]
+    elif shutil.which("pip"):
+        pip_cmd = ["pip", "install", "-U", "yt-dlp"]
+    else:
+        pip_cmd = [sys.executable, "-m", "pip", "install", "-U", "yt-dlp"]
+
+    print("Oppdaterer yt-dlp...")
+    res = subprocess.run(pip_cmd)
+    if res.returncode == 0:
+        print("yt-dlp ble oppdatert!")
+    else:
+        print("Kunne ikke oppdatere yt-dlp automatisk. Fortsetter med eksisterende versjon.")
 
 
 def find_yt_dlp():
@@ -197,6 +316,8 @@ def main():
     if not ffmpeg_cmd:
         print("ERROR: ffmpeg not found! Run: winget install Gyan.FFmpeg")
         sys.exit(1)
+
+    prompt_and_update_yt_dlp(yt_dlp_cmd)
 
     ffmpeg_dir = os.path.dirname(ffmpeg_cmd)
     out_dir = os.path.join(os.path.expanduser("~"), "Videos", "Recordings")
