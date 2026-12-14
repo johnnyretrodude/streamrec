@@ -291,7 +291,7 @@ def download_youtube(yt_dlp_cmd, ffmpeg_dir, out_dir, page_url, user_agent):
         "--retries", "infinite",
         "--fragment-retries", "infinite",
         "--socket-timeout", "30",
-        "-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/best",
+        "-f", "bv*[height<=480][ext=mp4]+ba[ext=m4a]/b[height<=480][ext=mp4]/bv*[height<=480]+ba/best[height<=480]/best",
         "--merge-output-format", "mp4",
         "-P", out_dir,
         "-o", "%(title)s.%(ext)s",
